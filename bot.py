@@ -63,7 +63,8 @@ class AccountBot(commands.Bot):
 					f"I have a total of {len(self.tasksQueue)} tasks to do, be right back!",
 					"don't use bandu, instead use me!", # lancey joke
 					"psst, message 'rbot is epic' exactly for an achievement!",
-					"you are coolio"
+					"you are coolio",
+					(lambda mode: f"On {"BASIC" if mode else "HARD"}, we're on count {self.counts[mode][0]}!")(random.randint(0, 1))
 				])
 			)
 		)
