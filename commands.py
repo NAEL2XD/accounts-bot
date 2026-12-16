@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 class RawComponent(nextcord.Component):
 	__slots__ = ("data",)
-	def __init__(self, data: dict) -> None:
+	def __init__(self, data: dict):
 		self.data = data
 	def to_dict(self) -> dict:
 		return self.data
@@ -126,24 +126,29 @@ class BotCommands(commands.Cog):
 		components:list[dict[str, Any]] = [{"type": 10, "content": "# ACHIEVEMENTS"}]
 		members = i.guild.member_count or 1
 		for roleID, md in achievements.ROLES.items():
-			role = i.guild.get_role(roleID)
-			if role:
-				components.append({"type": 14, "divider": True, "spacing": 1})
-				components.append({
-					"type": 9,
-					"components": [
-						{
-							"type": 10,
-							"content": f"**{role.name}**\n-# {md.description}"
+			if (role := i.guild.get_role(roleID)):
+				components.extend([
+					{
+						"type": 14,
+						"divider": True,
+						"spacing": 1
+					},
+					{
+						"type": 9,
+						"components": [
+							{
+								"type": 10,
+								"content": f"**{role.name}**\n-# {md.description}"
+							}
+						],
+						"accessory": {
+							"type": 2,
+							"style": 4 - int(role in i.user.roles),
+							"label": f"{len(role.members)} of {members} users have this role.",
+							"custom_id": str(roleID) # unused
 						}
-					],
-					"accessory": {
-						"type": 2,
-						"style": 4 - int(role in i.user.roles),
-						"label": f"{len(role.members)} of {members} users have this role.",
-						"custom_id": f"ach_{roleID}" # unused
 					}
-				})
+				])
 
 		await i.response.send_message(components=[
 			RawComponent(
@@ -247,3 +252,15 @@ class BotCommands(commands.Cog):
 		)
 	):
 		return tasks.BadTranslate(self, i.user, content, cycles)
+
+	@nextcord.slash_command(description="Gets the counter for a specific method.")
+	async def get_count(
+		self,
+		i:nextcord.Interaction,
+		method:str = nextcord.SlashOption(
+			description="Total Count of Basic or Hard?",
+			required=True,
+			choices=["BASIC", "HARD"]
+		)
+	):
+		await i.response.send_message(str(self.bot.counts[method == "BASIC"][0]), ephemeral=True)

@@ -1,0 +1,18 @@
+A super basic feature to get the total count it has...It is a very basic feature that's so basic you need to get help for this command anyway.
+
+For each of these 2 methods (BASIC, HARD), it will get from what you picked as, super obvious.
+
+## Arguments:
+`/get_count method<ChoiceString["BASIC", "HARD"]>`
+- `method` *REQUIRED* - Method to use for getting the count
+
+## Example Usage:
+```
+*Counting Later...*
+
+> /get_count "BASIC"
+>> 5
+
+> /get_count "HARD"
+>> 2
+```

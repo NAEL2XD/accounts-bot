@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import ast
 import sys
 import json
 import time
@@ -8,6 +9,7 @@ import consts
 import random
 import aiohttp
 import nextcord
+import operator
 import traceback
 import achievements
 from tasks import Task
@@ -32,6 +34,7 @@ class AccountBot(commands.Bot):
 	userDatabase:dict[int, UserData] = {}
 	tasksQueue:list[Task] = []
 	commit = ""
+	counts = [[1, 0], [1, 0]]
 
 	@tasks.loop(seconds=1)
 	async def taskLoop(self):
@@ -110,7 +113,8 @@ class AccountBot(commands.Bot):
 		if (
 			not isinstance(message.channel, nextcord.TextChannel) or
 			not isinstance(message.channel.category, nextcord.CategoryChannel) or
-			message.channel.category.id not in consts.COMMUNITY_IDS
+			message.channel.category.id not in consts.COMMUNITY_IDS or
+			not isinstance(message.author, nextcord.Member)
 		): return
 
 		media:nextcord.Attachment | None = None
@@ -119,7 +123,7 @@ class AccountBot(commands.Bot):
 		elif message.snapshots and message.snapshots[0].attachments:
 			media = message.snapshots[0].attachments[0]
 
-		if (media and media.content_type or "").split("/", 1)[0].lower() in ["image", "video", "audio"] and isinstance(message.author, nextcord.Member):
+		if (media and media.content_type or "").split("/", 1)[0].lower() in ("image", "video", "audio"):
 			emojiDict = {str(emoji): emoji.count for emoji in message.reactions if str(emoji) in ["⬆️", "⬇️"] and emoji.me}
 			for emoji in ["⬆️", "⬇️"]: # KeyError goes bye.
 				if emoji not in emojiDict:
@@ -144,6 +148,64 @@ class AccountBot(commands.Bot):
 					"please sign my totally made achievement signature and you'll be the famous world star!!!!!"
 				)
 
+	async def countHandler(self, message:nextcord.Message):
+		if message.channel.id not in (1312024000641105962, 1312177708280709234):
+			return
+
+		safeZone = message.channel.id == 1312177708280709234
+		same = self.counts[safeZone][1] == message.author.id
+		if same and safeZone:
+			return await message.delete()
+		self.counts[safeZone][1] = message.author.id
+
+		ops = {
+			ast.Add: operator.add,
+			ast.Sub: operator.sub,
+			ast.Mult: operator.mul,
+			ast.Div: operator.truediv,
+			ast.Pow: operator.pow,
+			ast.USub: operator.neg
+		}
+
+		def visit(n:ast.expr) -> float | None:
+			if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+				return n.value
+
+			if isinstance(n, (ast.BinOp, ast.UnaryOp)) and type(n.op) in ops:
+				t = ops[type(n.op)]
+				if isinstance(n, ast.BinOp):
+					return t(visit(n.left), visit(n.right))
+				return t(visit(n.operand))
+
+			return None
+
+		result = None
+		try:
+			result = int(message.content if safeZone else visit(ast.parse(message.content, mode="eval").body))
+		except Exception:
+			pass
+
+		if result is None:
+			if safeZone:
+				await message.delete()
+			return # invalid syntax
+
+		old = self.counts[safeZone][0]
+		wrong = old != result or same
+		self.counts[safeZone][0] += (-old + 1) * (1 - safeZone) if wrong else 1
+		with open(f"data/{"BASIC" if safeZone else "HARD"}.txt", "w") as f:
+			f.write(str(self.counts[safeZone][0]))
+
+		if wrong and safeZone:
+			await message.delete()
+		elif not safeZone:
+			await message.add_reaction("❌" if wrong else "✅")
+			if wrong:
+				await message.reply([
+					f"***WOW***, you failed miserably. All you had to do is write **{old}** but instead you sent **{result}**.",
+					"hey dummy, no counting twice. you learned that in kindergarten, don't you?"
+				][same] + "\n\nfor being a stinky poo poo, the counter loses :joy: go back to square 1")
+
 	# CURRENT CONFIG
 	def __init__(self):
 		super().__init__(intents=nextcord.Intents.all())
@@ -154,6 +216,13 @@ class AccountBot(commands.Bot):
 		if os.path.exists("data/commit.txt"):
 			with open("data/commit.txt", "r") as f:
 				self.commit = f.read()
+
+		for i, mode in enumerate(["HARD", "BASIC"]):
+			p = f"data/{mode}.txt"
+			if os.path.exists(p):
+				with open(p, "r") as f:
+					self.counts[i][0] = int(f.read())
+
 		os.makedirs("data/ids", exist_ok=True)
 
 	async def on_ready(self):
@@ -168,10 +237,10 @@ class AccountBot(commands.Bot):
 		try:
 			self.autoSave.start()
 			self.taskLoop.start()
-			if os.environ.get("D_TESTING") != "1":
+			if os.getenv("D_TESTING") != "1":
 				self.autoUpdate.start()
 		except RuntimeError:
-			pass # i can't handle something that's running.
+			pass
 
 		await self.presence()
 
@@ -202,18 +271,19 @@ class AccountBot(commands.Bot):
 		self.getDataFromMember(member).roleSave = [role.id for role in member.roles]
 
 	async def on_raw_reaction_add(self, m:nextcord.RawReactionActionEvent):
-		if (cID := self.get_channel(m.channel_id)) and isinstance(cID, nextcord.TextChannel):
+		if isinstance(cID := self.get_channel(m.channel_id), nextcord.TextChannel):
 			await self.voteHandler(await cID.fetch_message(m.message_id))
 
 	async def on_message(self, message:nextcord.Message):
 		isSelf = message.author == self.user
 		if isSelf or not isinstance(message.channel, nextcord.TextChannel):
-			if isinstance(message.channel, nextcord.DMChannel) and self.logsChannel and not isSelf: # not in account's folder but in a DM, so we send that to a channel
+			if isinstance(message.channel, nextcord.DMChannel) and self.logsChannel and not isSelf:
 				await (await message.forward(self.logsChannel)).reply(f"From {message.author.mention}")
 			return
 
-		# Community Channel Checks
+		# Miserable Features
 		await self.voteHandler(message)
+		await self.countHandler(message)
 
 		# i was bored ok?
 		if isinstance(message.author, nextcord.Member):

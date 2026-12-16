@@ -2,9 +2,9 @@ import consts
 import nextcord
 
 class Achievement:
-	def __init__(self, description:str, ishard:bool) -> None:
-		self.description:str = description
-		self.hard:bool = ishard
+	def __init__(self, description:str, ishard:bool):
+		self.description = description
+		self.hard = ishard
 
 ROLES = {
 	1473009251399110687: Achievement("Make a awesome post in #COMMUNITY and get 10 ⬆️ (if no one downvotes, bot excluded.)", False),

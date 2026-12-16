@@ -7,9 +7,11 @@ __pycache__
 reset.sh
 data/exception.txt
 data/users.json
-data/users.json.tmp
 data/commit.txt
 data/id.txt
+data/HARD.txt
+data/BASIC.txt
 
 # misc
 out.txt
+.vscode/settings.json
