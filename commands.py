@@ -218,7 +218,7 @@ class BotCommands(commands.Cog):
 		chartformat:str = nextcord.SlashOption(
 			description="The format supported to convert as.", 
 			required=True,
-			choices=["Add Yourself Singing.txt"]
+			choices=["Add Yourself Singing.txt", "AYS Optimized.txt"]
 		),
 		url:str = nextcord.SlashOption(
 			description="Path to URL of a compatible Psych Engine JSON (RAW ONLY!).", 
@@ -229,7 +229,7 @@ class BotCommands(commands.Cog):
 			required=False
 		)
 	):
-		path = file is not None and file.url or url
+		path = file.url if file is not None else url
 		if not path:
 			return await i.response.send_message("File or URL not Provided and therefore cannot be done.", ephemeral=True)
 		return tasks.FNFConverter(self, i.user, chartformat, path)

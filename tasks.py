@@ -97,7 +97,8 @@ class FNFConverter(Task):
 		typeof, self.extension = os.path.splitext(chartFormat)
 		self.url = pathToURL
 		self.func:Callable[[float, int, float], str] = {
-			"Add Yourself Singing": lambda time, direction, length: f"{{{round(time / 1000, 7)}}}: {{{direction}}}: {{{length}}}"
+			"Add Yourself Singing": lambda time, direction, length: f"{{{round(time / 1000, 7)}}}: {{{direction}}}: {{{length}}}",
+			"AYS Optimized": lambda time, direction, length: f"{round(time / 1000, 7)}{direction}",
 		}[typeof]
 
 	async def start(self) -> tuple[bool, str]:
@@ -133,11 +134,11 @@ class FNFConverter(Task):
 		with open("convert.tmp", "w") as f:
 			for time, direction, length in out:
 				f.write(f"{self.func(time, direction, length)}\n")
-		os.replace("convert.tmp", f"../Site/start/rBot/{self.id}.{self.extension}")
+		os.replace("convert.tmp", f"../Site/start/rBot/{str(self.id) + self.extension}")
 		del out
 
 		gc.collect() # cleanup
-		return True, f"https://n2xd.dedyn.io/rBot/{self.id}.{self.extension}"
+		return True, f"https://n2xd.dedyn.io/rBot/{str(self.id) + self.extension}"
 
 class BadTranslate(Task):
 	def __init__(self, bot:"BotCommands", i, content:str, cycle:int):

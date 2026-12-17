@@ -34,7 +34,7 @@ class AccountBot(commands.Bot):
 	userDatabase:dict[int, UserData] = {}
 	tasksQueue:list[Task] = []
 	commit = ""
-	counts = [[1, 0], [5165, 0]]
+	counts = [[1, 0], [1, 0]]
 
 	@tasks.loop(seconds=1)
 	async def taskLoop(self):
