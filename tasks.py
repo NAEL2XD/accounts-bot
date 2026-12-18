@@ -98,7 +98,7 @@ class FNFConverter(Task):
 		self.url = pathToURL
 		self.func:Callable[[float, int, float], str] = {
 			"Add Yourself Singing": lambda time, direction, length: f"{{{round(time / 1000, 7)}}}: {{{direction}}}: {{{length}}}",
-			"AYS Optimized": lambda time, direction, length: f"{(time / 1000):.6f}{direction}"
+			"AYS Optimized": lambda time, direction, length: f"{(time / 1000):.6f}{direction + 1}"
 		}[typeof]
 
 	async def start(self) -> tuple[bool, str]:

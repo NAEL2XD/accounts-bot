@@ -34,7 +34,7 @@ class AccountBot(commands.Bot):
 	userDatabase:dict[int, UserData] = {}
 	tasksQueue:list[Task] = []
 	commit = ""
-	counts = [[1, 0], [1, 0]]
+	counts = [[1, 0, 0], [1, 0, 0]]
 
 	@tasks.loop(seconds=1)
 	async def taskLoop(self):
@@ -150,14 +150,13 @@ class AccountBot(commands.Bot):
 				)
 
 	async def countHandler(self, message:nextcord.Message):
-		if message.channel.id not in (1312024000641105962, 1312177708280709234):
+		if message.channel.id not in consts.COUNTING_IDS:
 			return
 
-		safeZone = message.channel.id == 1312177708280709234
+		safeZone = message.channel.id == consts.COUNTING_IDS[1]
 		same = self.counts[safeZone][1] == message.author.id
 		if same and safeZone:
 			return await message.delete()
-		self.counts[safeZone][1] = message.author.id
 
 		ops = {
 			ast.Add: operator.add,
@@ -190,6 +189,7 @@ class AccountBot(commands.Bot):
 			if safeZone:
 				await message.delete()
 			return # invalid syntax
+		self.counts[safeZone][1] = message.author.id
 
 		old = self.counts[safeZone][0]
 		wrong = old != result or same
@@ -202,10 +202,14 @@ class AccountBot(commands.Bot):
 		elif not safeZone:
 			await message.add_reaction("❌" if wrong else "✅")
 			if wrong:
+				for i in range(1, 3):
+					self.counts[safeZone][i] = 0
 				await message.reply([
 					f"***WOW***, you failed miserably. All you had to do is write **{old}** but instead you sent **{result}**.",
 					"hey dummy, no counting twice. you learned that in kindergarten, don't you?"
 				][same] + "\n\nfor being a stinky poo poo, the counter loses :joy: go back to square 1")
+			else:
+				self.counts[safeZone][2] = message.id
 
 	# CURRENT CONFIG
 	def __init__(self):
@@ -297,6 +301,21 @@ class AccountBot(commands.Bot):
 					"Therefore the passage of this mighty achievement is awarded solely for you, ye *wizard!*"
 				)
 
+	async def countFairness(self, message:nextcord.Message, deleted:bool):
+		cnt = self.counts[message.channel.id == consts.COUNTING_IDS[1]]
+		if message.channel.id in consts.COUNTING_IDS and cnt[2] == message.id:
+			if deleted:
+				await message.delete()
+			await message.channel.send(f"{message.author.mention}: {cnt[0] - 1}")
+
+	async def on_raw_message_delete(self, message:nextcord.RawMessageDeleteEvent):
+		print(message)
+		if message.cached_message is not None:
+			await self.countFairness(message.cached_message, True)
+
+	async def on_message_edit(self, _, message:nextcord.Message):
+		await self.countFairness(message, False)
+
 	# Error Handling
 	async def handleErr(self, exception:str, send:str):
 		with open("data/exception.txt", "w", encoding="utf-8") as f:
@@ -306,8 +325,10 @@ class AccountBot(commands.Bot):
 			await user.send(send, file=nextcord.File("data/exception.txt", "exception.txt"))
 			os.remove("data/exception.txt")
 
-	async def on_error(self, error):
-		await self.handleErr(traceback.format_exc(), f"# New Exception Occurred! - Reason: `{error}`")
+	async def on_error(self, *errors):
+		if errors[0] == "on_message_delete":
+			return
+		await self.handleErr(traceback.format_exc(), f"# New Exception Occurred! - Reason: `{list(errors)}`")
 
 	async def on_application_command_error(self, interaction:nextcord.Interaction, exception:nextcord.ApplicationError):
 		error = str(interaction.application_command)
