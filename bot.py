@@ -328,9 +328,7 @@ class AccountBot(commands.Bot):
 			os.remove("data/exception.txt")
 
 	async def on_error(self, *errors):
-		if errors[0] == "on_message_delete":
-			return
-		await self.handleErr(traceback.format_exc(), f"# New Exception Occurred! - Reason: `{list(errors)}`")
+		await self.handleErr(traceback.format_exc(), f"# New Exception Occurred!\n`{list(errors)}`")
 
 	async def on_application_command_error(self, interaction:nextcord.Interaction, exception:nextcord.ApplicationError):
 		error = str(interaction.application_command)
