@@ -306,7 +306,7 @@ class AccountBot(commands.Bot):
 	async def countFairness(self, message:nextcord.Message, deleted:bool):
 		cnt = self.counts[message.channel.id == consts.COUNTING_IDS[1]]
 		if message.channel.id in consts.COUNTING_IDS and cnt[2] == message.id:
-			if deleted:
+			if not deleted:
 				await message.delete()
 			await message.channel.send(f"{message.author.mention}: {cnt[0] - 1}")
 
