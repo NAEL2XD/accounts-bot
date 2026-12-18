@@ -204,12 +204,14 @@ class AccountBot(commands.Bot):
 			if wrong:
 				for i in range(1, 3):
 					self.counts[safeZone][i] = 0
-				await message.reply([
-					f"***WOW***, you failed miserably. All you had to do is write **{old}** but instead you sent **{result}**.",
+				await message.reply((
 					"hey dummy, no counting twice. you learned that in kindergarten, don't you?"
-				][same] + "\n\nfor being a stinky poo poo, the counter loses :joy: go back to square 1")
-			else:
-				self.counts[safeZone][2] = message.id
+					if same else
+					f"***WOW***, you failed miserably. All you had to do is write **{old}** but instead you sent **{result}**."
+				) + "\n\nfor being a stinky poo poo, the counter loses :joy: go back to square 1")
+
+		if not wrong:
+			self.counts[safeZone][2] = message.id
 
 	# CURRENT CONFIG
 	def __init__(self):
