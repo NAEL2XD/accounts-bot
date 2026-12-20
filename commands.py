@@ -296,7 +296,7 @@ class BotCommands(commands.Cog):
 				))
 
 		await i.send((
-			f"### Hello, {target.name}.\nYou currently have a total of **{votes}** votes!\n\n"
+			f"# Hello, {target.name}.\nYou currently have a total of **{votes}** votes!\n\n"
 			"Here are your Top 5 best posts that were a success and given you a lotta upvotes (or downvotes if you suck at making good art):\n" +
 			"\n".join(bestsreply)
 		))
