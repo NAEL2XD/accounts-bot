@@ -130,28 +130,26 @@ class AccountBot(commands.Bot):
 			not isinstance(message.author, nextcord.Member)
 		): return
 
-		media:nextcord.Attachment|None = None
 		content = message.content
-		if message.attachments:
-			media = message.attachments[0]
-		elif message.snapshots and message.snapshots[0].attachments:
+		medias = message.attachments
+		if message.snapshots:
 			content = message.snapshots[0].content
-			media = message.snapshots[0].attachments[0]
+			medias.extend(message.snapshots[0].attachments)
 
-		if len(content) > 25:
-			content = content[25:] + "..."
-
-		if (media and media.content_type or "").split("/", 1)[0].lower() in ("image", "video", "audio"):
+		if any((x.content_type or "").split("/")[0].lower() in ("image", "video", "audio") for x in medias):
 			emojiDict = {str(emoji): emoji.count for emoji in message.reactions if str(emoji) in ["⬆️", "⬇️"] and emoji.me}
 			for emoji in ["⬆️", "⬇️"]: # KeyError goes bye.
 				if emoji not in emojiDict:
 					await message.add_reaction(emoji)
 					emojiDict[emoji] = 1
 
+			if len(content) > 25:
+				content = content[:25] + "..."
+
 			votes = MessageVotes()
+			votes.title = content
 			votes.channel = message.channel.id
 			votes.votes = emojiDict["⬆️"] - emojiDict["⬇️"]
-			votes.title = content[:25]
 			self.getDataFromMember(message.author).votes[message.id] = votes
 
 			if emojiDict["⬇️"] > 1:
