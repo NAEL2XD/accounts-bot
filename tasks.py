@@ -23,15 +23,15 @@ def mode():
 			try:
 				await i.user.create_dm()
 			except nextcord.Forbidden:
-				return await i.response.send_message("You must have DMs enabled to use Tasks.", ephemeral=True)
+				return await i.send("You must have DMs enabled to use Tasks.", ephemeral=True)
 
 			try:
 				task = await func(self, i, *args, **kwargs)
 				if isinstance(task, Task):
 					self.bot.tasksQueue.append(task)
-					await i.response.send_message(f"Task ID `{task.id}` has been added, you're on position {len(self.bot.tasksQueue)}.", ephemeral=True)
+					await i.send(f"Task ID `{task.id}` has been added, you're on position {len(self.bot.tasksQueue)}.", ephemeral=True)
 			except Exception as e:
-				await i.response.send_message(f"{e}\n\n```\n{traceback.format_exc()}\n```", ephemeral=True)
+				await i.send(f"{e}\n\n```\n{traceback.format_exc()}\n```", ephemeral=True)
 		return wrapper
 	return decorator
 

@@ -7,8 +7,8 @@ import random
 import nextcord
 import achievements
 from functools import wraps
-from typing import TYPE_CHECKING, Any 
 from nextcord.ext import commands
+from typing import TYPE_CHECKING, Any 
 
 if TYPE_CHECKING:
 	from bot import AccountBot
@@ -33,7 +33,7 @@ def cooldown(seconds:float):
 				user.cmdTimestamp = time.time()
 				return await func(self, i, *args, **kwargs)
 
-			return await i.response.send_message(
+			return await i.send(
 				f"You are using this command way too quickly! Please wait about `{round(left, 2)} seconds` to run this command again, or wait until my message gets deleted automatically.",
 				delete_after=left
 			)
@@ -50,22 +50,22 @@ class BotCommands(commands.Cog):
 		i:nextcord.Interaction,
 		command:str = nextcord.SlashOption(
 			description="The command to use from the choices.", 
-			choices=os.listdir("data/help")
+			choices=sorted(os.listdir("data/help"))
 		)
 	):
 		with open(f"data/help/{command}", "r") as f:
-			await i.response.send_message(f"# Detailed Help about the command `/{command}`:\n\n{f.read()}")
+			await i.send(f"# Detailed Help about the command `/{command}`:\n\n{f.read()}")
 
 	@nextcord.slash_command(description="Bomb someone else or just yourself!", integration_types=[0, 1], contexts=[0, 1, 2])
 	@cooldown(10)
 	async def bomb(
 		self,
 		i:nextcord.Interaction,
-		member:nextcord.Member = nextcord.SlashOption(
+		member:nextcord.Member|None = nextcord.SlashOption(
 			description="User to target and bomb, null to bomb yourself.", 
 			required=False
 		),
-		leaderboard:bool = nextcord.SlashOption(
+		leaderboard:bool|None = nextcord.SlashOption(
 			description="Optional field if you wanna see the leaderboard", 
 			required=False
 		),
@@ -86,7 +86,7 @@ class BotCommands(commands.Cog):
 				if user:
 					sender += f"{rank + 1}. **`{user.name}`** with *`{data.bombed}`* bomb count.\n"
 
-			await i.response.send_message(sender)
+			await i.send(sender)
 			return
 
 		increment = 1
@@ -98,7 +98,8 @@ class BotCommands(commands.Cog):
 
 		funnies = {
 			1: "WOW! Mega BOMBED! user did explode not once but ***{} TIMES!***",
-			5: "TACTICAL NUKE!!! user exploded a GRAND TOTAL OF __***{} TIMES!***__"
+			5: "TACTICAL NUKE!!! user exploded a GRAND TOTAL OF __***{} TIMES!***__",
+			10: "earth is explode 💥💥💥💥💥 due to the user being a {}x bomb addictive mind"
 		}
 
 		sender = "get bombed you bozo"
@@ -112,7 +113,7 @@ class BotCommands(commands.Cog):
 		target = self.bot.getDataFromMember(user)
 		target.bombed += increment
 
-		await i.response.send_message(f"{user.mention} {sender} {':joy:' * increment}, user got bombed {target.bombed} times")
+		await i.send(f"{user.mention} {sender} {':joy:' * increment}, user got bombed {target.bombed} times")
 		if target.bombed >= 5:
 			await achievements.unlock(user, 1475909457270804653, "# EXPLODE!") # Bomber Enthusiastic
 		if increment >= 5 and isinstance(i.user, nextcord.Member):
@@ -150,7 +151,7 @@ class BotCommands(commands.Cog):
 					}
 				])
 
-		await i.response.send_message(components=[
+		await i.send(components=[
 			RawComponent(
 				{
 					"type": 17,
@@ -167,7 +168,7 @@ class BotCommands(commands.Cog):
 			with open("data/commit.txt", "r") as f:
 				commit = f.read()[:8]
 
-		await i.response.send_message(embed=nextcord.Embed(
+		await i.send(embed=nextcord.Embed(
 			color=0x674CE4,
 			title=f"*`Account's rBot`* (Commit {commit})",
 			description=
@@ -195,7 +196,7 @@ class BotCommands(commands.Cog):
 						"-# ***Repeated usage of AI will result in harsher punishments.***"
 		))
 	
-		await i.response.send_message("Potential Reporting has been Logged.", ephemeral=True)
+		await i.send("Potential Reporting has been Logged.", ephemeral=True)
 
 	@nextcord.message_command("Pin Message", guild_ids=[consts.GUILD_ID])
 	async def pinMessage(self, i:nextcord.Interaction, message:nextcord.Message):
@@ -205,10 +206,10 @@ class BotCommands(commands.Cog):
 			assert i.channel.category_id in consts.COMMUNITY_IDS, "This command must be used in the #COMMUNITY channel"
 			assert i.channel.owner_id == i.user.id, "You do not own this forum post"
 		except AssertionError as asrt:
-			return await i.response.send_message(f"{asrt}!", ephemeral=True)
+			return await i.send(f"{asrt}!", ephemeral=True)
 
 		await (message.unpin if message.pinned else message.pin)()
-		await i.response.send_message("Done.", ephemeral=True)
+		await i.send("Done.", ephemeral=True)
 
 	@nextcord.slash_command(name="tasks-fnf2any", description="Converts a Psych Engine JSON to another format.", integration_types=[0, 1], contexts=[0, 1, 2])
 	@tasks.mode()
@@ -224,14 +225,14 @@ class BotCommands(commands.Cog):
 			description="Path to URL of a compatible Psych Engine JSON (RAW ONLY!).", 
 			required=False
 		),
-		file:nextcord.Attachment = nextcord.SlashOption(
+		file:nextcord.Attachment|None = nextcord.SlashOption(
 			description="File to a compatible Psych Engine JSON. (high priority)", 
 			required=False
 		)
 	):
 		path = file.url if file is not None else url
 		if not path:
-			return await i.response.send_message("File or URL not Provided and therefore cannot be done.", ephemeral=True)
+			return await i.send("File or URL not Provided and therefore cannot be done.", ephemeral=True)
 		return tasks.FNFConverter(self, i.user, chartformat, path)
 
 	@nextcord.slash_command(name="tasks-badtranslate", description="Translates your text by a bunch of cycles from Google Translate. !! THIS IS SLOW !!", integration_types=[0, 1], contexts=[0, 1, 2])
@@ -253,7 +254,7 @@ class BotCommands(commands.Cog):
 	):
 		return tasks.BadTranslate(self, i.user, content, cycles)
 
-	@nextcord.slash_command(description="Gets the counter for a specific method.")
+	@nextcord.slash_command(description="Gets the counter for a specific method.", guild_ids=[consts.GUILD_ID])
 	async def get_count(
 		self,
 		i:nextcord.Interaction,
@@ -263,4 +264,39 @@ class BotCommands(commands.Cog):
 			choices=["BASIC", "HARD"]
 		)
 	):
-		await i.response.send_message(str(self.bot.counts[method == "BASIC"][0]), ephemeral=True)
+		await i.send(str(self.bot.counts[method == "BASIC"][0]), ephemeral=True)
+
+	@nextcord.slash_command(description="Gets the total votes for your account.", guild_ids=[consts.GUILD_ID])
+	@cooldown(10)
+	async def get_votes(
+		self,
+		i:nextcord.Interaction,
+		member:nextcord.Member|None = nextcord.SlashOption(
+			description="A member to get their voting stats.", 
+			required=False
+		)
+	):
+		g = self.bot.get_guild(consts.GUILD_ID)
+		target = member or i.user
+		if not (g and isinstance(target, nextcord.Member)):
+			return
+
+		m = self.bot.getDataFromMember(target).votes
+		if not m:
+			return await i.send("You (or they) don't have anything right now, Submit something cool at #COMMUNITY and check back later!")
+
+		votes = 0
+		bestsreply = []
+		for best, (messageID, voteData) in enumerate(sorted(m.items(), key=lambda x: x[1].votes, reverse=True)):
+			votes += voteData.votes
+			if best < 5:
+				bestsreply.append((
+					f"**{best + 1}**. *{voteData.title or 'anonymous name'}* with **`{voteData.votes}`** votes. "
+					f"[Visit this Post](https://discord.com/channels/{consts.GUILD_ID}/{voteData.channel}/{messageID})"
+				))
+
+		await i.send((
+			f"### Hello, {target.name}.\nYou currently have a total of **{votes}** votes!\n\n"
+			"Here are your Top 5 best posts that were a success and given you a lotta upvotes (or downvotes if you suck at making good art):\n" +
+			"\n".join(bestsreply)
+		))

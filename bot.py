@@ -18,15 +18,28 @@ from nextcord.ext import tasks, commands
 
 Member = nextcord.User | nextcord.Member
 
+class MessageVotes:
+	def __init__(self, data:dict = {}):
+		self.votes:int = 0
+		self.title:str = "" # max 25 letters
+		self.channel:int = 0
+
+		for key, value in data.items():
+			if hasattr(self, key) and isinstance(value, type(self.__dict__[key])):
+				self.__dict__[key] = data[key]
+
 class UserData:
 	def __init__(self, data:dict = {}):
 		self.roleSave:list[int] = []
 		self.bombed:int = 0
 		self.cmdTimestamp:float = 0
 		self.recoverCodes:list[str] = []
+		self.votes:dict[int, MessageVotes] = {}
 
-		for key, value in self.__dict__.items():
-			if key in data and isinstance(data[key], type(value)):
+		for key, value in data.items():
+			if key == "votes":
+				self.votes = {int(key): MessageVotes(value) for key, value in value.items()}
+			elif hasattr(self, key) and isinstance(value, type(self.__dict__[key])):
 				self.__dict__[key] = data[key]
 
 class AccountBot(commands.Bot):
@@ -48,7 +61,8 @@ class AccountBot(commands.Bot):
 			self.userDatabase[member.id] = UserData()
 		return self.userDatabase[member.id]
 
-	async def presence(self):
+	@tasks.loop(minutes=10)
+	async def basicChanges(self):
 		await self.change_presence(
 			activity=nextcord.CustomActivity(
 				random.choice([
@@ -64,19 +78,17 @@ class AccountBot(commands.Bot):
 					"don't use bandu, instead use me!", # lancey joke
 					"psst, message 'rbot is epic' exactly for an achievement!",
 					"you are coolio",
-					(lambda mode: f"On {"BASIC" if mode else "HARD"}, we're on count {self.counts[mode][0]}!")(random.randint(0, 1))
+					(lambda mode: f"On {"BASIC" if mode else "HARD"}, we're on count {self.counts[mode][0]}!")(random.randint(0, 1)),
+					f"Hello, I have gathered information on {len(self.userDatabase)} members. It is very bad."
 				])
 			)
 		)
 
-	@tasks.loop(minutes=10)
-	async def autoSave(self):
 		dataPath = "data/users.json"
 		tmpPath = f"{dataPath}.tmp"
 		with open(tmpPath, "w") as f:
-			json.dump({num: value.__dict__ for num, value in self.userDatabase.items()}, f, separators=(",", ":"))
+			json.dump(self.userDatabase, f, default=lambda obj: obj.__dict__, separators=(",", ":"))
 		os.replace(tmpPath, dataPath)
-		await self.presence()
 
 	@tasks.loop(minutes=30)
 	async def autoUpdate(self):
@@ -89,11 +101,11 @@ class AccountBot(commands.Bot):
 					return
 				commit = str((await r.json())[0]["sha"]).strip().lower()
 
-		if commit in [self.commit, ""]:
+		if commit in (self.commit, ""):
 			return
 
-		self.autoSave.cancel()
-		await self.autoSave()
+		self.basicChanges.cancel()
+		await self.basicChanges()
 
 		with open("data/commit.txt", "w") as f:
 			f.write(commit)
@@ -118,10 +130,12 @@ class AccountBot(commands.Bot):
 			not isinstance(message.author, nextcord.Member)
 		): return
 
-		media:nextcord.Attachment | None = None
+		media:nextcord.Attachment|None = None
+		inSnapshots = False
 		if message.attachments:
 			media = message.attachments[0]
 		elif message.snapshots and message.snapshots[0].attachments:
+			inSnapshots = True
 			media = message.snapshots[0].attachments[0]
 
 		if (media and media.content_type or "").split("/", 1)[0].lower() in ("image", "video", "audio"):
@@ -130,6 +144,12 @@ class AccountBot(commands.Bot):
 				if emoji not in emojiDict:
 					await message.add_reaction(emoji)
 					emojiDict[emoji] = 1
+
+			votes = MessageVotes()
+			votes.channel = message.channel.id
+			votes.votes = emojiDict["⬆️"] - emojiDict["⬇️"]
+			votes.title = (message.snapshots[0].content if inSnapshots else message.content)[:25]
+			self.getDataFromMember(message.author).votes[message.id] = votes
 
 			if emojiDict["⬇️"] > 1:
 				return
@@ -242,14 +262,12 @@ class AccountBot(commands.Bot):
 		): self.logsChannel = logs
 
 		try:
-			self.autoSave.start()
 			self.taskLoop.start()
+			self.basicChanges.start()
 			if os.getenv("D_TESTING") != "1":
 				self.autoUpdate.start()
 		except RuntimeError:
 			pass
-
-		await self.presence()
 
 	async def on_member_join(self, member:nextcord.Member):
 		age = time.time() - member.created_at.timestamp()
@@ -296,7 +314,7 @@ class AccountBot(commands.Bot):
 		if isinstance(message.author, nextcord.Member):
 			if random.random() >= 0.999:
 				await achievements.unlock(message.author, 1534330974807130172, "your did it, you're gain achievement") # You did it!
-			if message.content == "rbot is epic": # oh pls stop cheating
+			if message.content == "rbot is epic":
 				await achievements.unlock(
 					message.author, 1558236812143755375, # Status Witch Hunt
 					"The almighty wizard of rBot has given you the magic of this wicked role within that passage. "

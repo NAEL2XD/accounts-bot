@@ -1,0 +1,7 @@
+A command that gets the total amount of votes from either you or another person, this will refresh everytime someone upvotes, downvotes or someone posts in #COMMUNITY.
+
+To actually add your post in this feature and it was before this existed, update it by either voting on the previous post or...you get the jist.
+
+## Arguments:
+`/get_votes ?member<Member>`
+- `member` - Member to get and see their vote stats.
