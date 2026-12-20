@@ -1,7 +1,21 @@
-A command that gets the total amount of votes from either you or another person, this will refresh everytime someone upvotes, downvotes or someone posts in #COMMUNITY.
+A command that shows a member's voting stats that has been found in #COMMUNITY
 
-To actually add your post in this feature and it was before this existed, update it by either voting on the previous post or...you get the jist.
+### *Note for posts before 20/12/2026*
+
+You will need to revote those posts before that date to be able to display it on their profile, there wasn't a tracking for how I can get them before all of that date so you'll need to do this :)
 
 ## Arguments:
 `/get_votes ?member<Member>`
 - `member` - Member to get and see their vote stats.
+
+## Example Usage:
+```
+> /get_votes member=786639413282209802
+*bzzt!*
+*whhrt!*
+>> ### Hello, nael2xd.
+>> Currently, nael2xd has a total of 3 votes, and counting!
+>> Those are the All-Time Top 5 posts that has been registered:
+>> 1. *anonymous name* with **3** votes. [Visit this Post]
+>> ..etc..
+```

@@ -131,12 +131,15 @@ class AccountBot(commands.Bot):
 		): return
 
 		media:nextcord.Attachment|None = None
-		inSnapshots = False
+		content = message.content
 		if message.attachments:
 			media = message.attachments[0]
 		elif message.snapshots and message.snapshots[0].attachments:
-			inSnapshots = True
+			content = message.snapshots[0].content
 			media = message.snapshots[0].attachments[0]
+
+		if len(content) > 25:
+			content = content[25:] + "..."
 
 		if (media and media.content_type or "").split("/", 1)[0].lower() in ("image", "video", "audio"):
 			emojiDict = {str(emoji): emoji.count for emoji in message.reactions if str(emoji) in ["⬆️", "⬇️"] and emoji.me}
@@ -148,7 +151,7 @@ class AccountBot(commands.Bot):
 			votes = MessageVotes()
 			votes.channel = message.channel.id
 			votes.votes = emojiDict["⬆️"] - emojiDict["⬇️"]
-			votes.title = (message.snapshots[0].content if inSnapshots else message.content)[:25]
+			votes.title = content[:25]
 			self.getDataFromMember(message.author).votes[message.id] = votes
 
 			if emojiDict["⬇️"] > 1:

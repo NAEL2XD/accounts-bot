@@ -283,7 +283,13 @@ class BotCommands(commands.Cog):
 
 		m = self.bot.getDataFromMember(target).votes
 		if not m:
-			return await i.send("You (or they) don't have anything right now, Submit something cool at #COMMUNITY and check back later!")
+			return await i.send((
+				f"Hello there, you are receiving this because the bot did not get anything from {target.name}'s account.\n\n"
+				"There are *2* ways you can populate this feature and get a better view:\n"
+				"- Post any amazing content that can be registered for a voting system in #COMMUNITY, or\n"
+				f"- Revote {target.name}'s already existing content in #COMMUNITY before 20/12/2026\n"
+				"Thank you for your time. :)"
+			))
 
 		votes = 0
 		bestsreply = []
@@ -296,7 +302,7 @@ class BotCommands(commands.Cog):
 				))
 
 		await i.send((
-			f"# Hello, {target.name}.\nYou currently have a total of **{votes}** votes!\n\n"
-			"Here are your Top 5 best posts that were a success and given you a lotta upvotes (or downvotes if you suck at making good art):\n" +
+			f"# Hello, {target.name}.\nCurrently, {target.name} has a total of **{votes}** votes, and counting!\n\n"
+			"Those are the All-Time Top 5 posts that has been registered:\n" +
 			"\n".join(bestsreply)
 		))
