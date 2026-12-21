@@ -52,8 +52,7 @@ class AccountBot(commands.Bot):
 	@tasks.loop(seconds=1)
 	async def taskLoop(self):
 		if self.tasksQueue:
-			await self.tasksQueue[0].handler()
-			self.tasksQueue.pop()
+			await self.tasksQueue.pop().handler()
 
 	# BOT UTILITIES
 	def getDataFromMember(self, member:Member) -> UserData:
@@ -330,7 +329,6 @@ class AccountBot(commands.Bot):
 			await message.channel.send(f"{message.author.mention}: {cnt[0] - 1}")
 
 	async def on_raw_message_delete(self, message:nextcord.RawMessageDeleteEvent):
-		print(message)
 		if message.cached_message is not None:
 			await self.countFairness(message.cached_message, True)
 
