@@ -320,4 +320,4 @@ class BotCommands(commands.Cog):
 				break
 			out.append(f"{rank + 1}. **`{name}`** with *`{count}`* {method.lower()}.")
 
-		await i.send(f"#{method.upper()} RANKINGS:\n" + "\n".join(out))
+		await i.send(f"# {method.upper()} RANKINGS:\n" + "\n".join(out))
