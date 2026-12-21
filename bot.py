@@ -165,7 +165,7 @@ class AccountBot(commands.Bot):
 			if emojiDict["⬆️"] >= 25:
 				await achievements.unlock(
 					message.author, 1570122920380997713, # World Famous
-					f"omg i'm such a biggest biggest biggest fan of your [work]({message.jump_url}) that i wanna want you as my partner\n\n"
+					f"omg i'm such a biggest biggest biggest fan of your [work]({message.jump_url}) that i wanna have you as my partner\n\n"
 					"please sign my totally made achievement signature and you'll be the famous world star!!!!!"
 				)
 
