@@ -8,10 +8,10 @@ import nextcord
 import achievements
 from functools import wraps
 from nextcord.ext import commands
-from typing import TYPE_CHECKING, Any 
+from typing import TYPE_CHECKING, Any, Callable 
 
 if TYPE_CHECKING:
-	from bot import AccountBot
+	from bot import AccountBot, UserData
 
 class RawComponent(nextcord.Component):
 	__slots__ = ("data",)
@@ -40,6 +40,11 @@ def cooldown(seconds:float):
 		return wrapper
 	return decorator
 
+sortings:dict[str, Callable[["UserData"], int]] = {
+	"Bomb Counter": lambda user: user.bombed,
+	"Total Upvotes": lambda user: sum(vote.votes for vote in user.votes.values())
+}
+
 class BotCommands(commands.Cog):
 	def __init__(self, bot:"AccountBot"):
 		self.bot = bot
@@ -65,28 +70,12 @@ class BotCommands(commands.Cog):
 			description="User to target and bomb, null to bomb yourself.", 
 			required=False
 		),
-		leaderboard:bool|None = nextcord.SlashOption(
-			description="Optional field if you wanna see the leaderboard", 
-			required=False
-		),
 		addition:int|None = nextcord.SlashOption(
 			description="OWNER OF BOT ONLY", 
 			required=False
 		)
 	):
 		if not i.user: # get out problems
-			return
-
-		if leaderboard:
-			self.bot.getDataFromMember(i.user).cmdTimestamp = 0
-
-			sender = "## Bombed Rankings:\n"
-			for rank, (userID, data) in enumerate(heapq.nlargest(10, self.bot.userDatabase.items(), key=lambda x: x[1].bombed)):
-				user = self.bot.get_user(userID)
-				if user:
-					sender += f"{rank + 1}. **`{user.name}`** with *`{data.bombed}`* bomb count.\n"
-
-			await i.send(sender)
 			return
 
 		increment = 1
@@ -124,7 +113,7 @@ class BotCommands(commands.Cog):
 		if not (i.guild and isinstance(i.user, nextcord.Member)):
 			return
 
-		components:list[dict[str, Any]] = [{"type": 10, "content": "# ACHIEVEMENTS"}]
+		components:list[dict[str, Any]] = [{"type": 10, "content": "# ACHIEVEMENTS\n-# 🟥 = Unachieved, 🟩 = Achieved"}]
 		members = i.guild.member_count or 1
 		for roleID, md in achievements.ROLES.items():
 			if (role := i.guild.get_role(roleID)):
@@ -306,3 +295,29 @@ class BotCommands(commands.Cog):
 			"Those are the All-Time Top 5 posts that has been registered:\n" +
 			"\n".join(bestsreply)
 		))
+
+	@nextcord.slash_command(description="Collects information to see who is better than anyone else.", guild_ids=[consts.GUILD_ID])
+	@cooldown(10)
+	async def leaderboard(
+		self,
+		i:nextcord.Interaction,
+		method:str = nextcord.SlashOption(
+			description="What method to sort for leaderboard?",
+			choices=list(sortings.keys())
+		)
+	):
+		g = self.bot.get_guild(consts.GUILD_ID)
+		if not g:
+			return
+
+		func = sortings[method]
+		ranks = {member.name: func(data) for userID, data in self.bot.userDatabase.items() if (member := g.get_member(userID))}
+		ranks = dict(sorted(ranks.items(), key=lambda x: x[1], reverse=True))
+
+		out = []
+		for rank, (name, count) in enumerate(ranks.items()):
+			if rank > 9:
+				break
+			out.append(f"{rank + 1}. **`{name}`** with *`{count}`* {method.lower()}.")
+
+		await i.send(f"#{method.upper()} RANKINGS:\n" + "\n".join(out))

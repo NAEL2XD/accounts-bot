@@ -4,12 +4,11 @@ If there isn't a mentioned user found in your message's contents, this will bomb
 
 If there is a mention user found in your message's contents, this will bomb the pinged user instead.
 
-If you want to view the leaderboard, you'll need to send this command: `/bomb null True`
+*Leaderboard has been moved to the /leaderboard command*
 
 ## Arguments:
-`/bomb (User<Member>) (Leaderboard<Boolean>)`
+`/bomb (User<Member>)`
 > `User` - The member to specify and bomb them.
-> `Leaderboard` - Should open up the leaderboard instead? If true, disregards the `User` argument.
 
 ## Example Usage:
 ```
@@ -18,9 +17,6 @@ If you want to view the leaderboard, you'll need to send this command: `/bomb nu
 
 > /bomb @stranger
 >> <@stranger> get bombed you bozo :joy:, user got bombed <@stranger's bombed counter> times
-
-> /bomb null True
->> [leaderboard goes here]
 ```
 
 -# There's a 50% chance every time to increase the amount of explosions you'll get in that one command.

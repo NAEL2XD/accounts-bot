@@ -1,0 +1,5 @@
+A command for leaderboard, pretty self explanatory, isn't it?
+
+## Arguments:
+`/help method<ChoiceString["Bomb Counter", "Total Upvotes"]>`
+> `method` *REQUIRED* - Which to get.
