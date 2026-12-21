@@ -121,7 +121,7 @@ class AccountBot(commands.Bot):
 		except:
 			pass
 
-	async def voteHandler(self, message:nextcord.Message):
+	async def voteHandler(self, message:nextcord.Message, uid:int = 0):
 		if (
 			not isinstance(message.channel, nextcord.TextChannel) or
 			not isinstance(message.channel.category, nextcord.CategoryChannel) or
@@ -154,6 +154,10 @@ class AccountBot(commands.Bot):
 			if emojiDict["⬇️"] > 1:
 				return
 
+			responsible = ""
+			if uid:
+				responsible = f"\n\n-# Also, The person responsible for this achievement is https://discord.com/users/{uid}"
+
 			if emojiDict["⬆️"] >= 10:
 				await achievements.unlock(
 					message.author, 1473009251399110687, # Everyone Loves It
@@ -161,12 +165,14 @@ class AccountBot(commands.Bot):
 					f"Your [post]({message.jump_url}) there was a massive success!\n\n"
 					"Because your post didn't even get a single downvote, and has more than 10 upvotes, that means you now have gotten the `Everyone Loves It!!` role!\n\n"
 					"Check your profile, it should be there now, and have fun with your new role!"
+					+ responsible
 				)
 			if emojiDict["⬆️"] >= 25:
 				await achievements.unlock(
 					message.author, 1570122920380997713, # World Famous
 					f"omg i'm such a biggest biggest biggest fan of your [work]({message.jump_url}) that i wanna have you as my partner\n\n"
 					"please sign my totally made achievement signature and you'll be the famous world star!!!!!"
+					+ responsible
 				)
 
 	async def countHandler(self, message:nextcord.Message):
@@ -296,8 +302,8 @@ class AccountBot(commands.Bot):
 		self.getDataFromMember(member).roleSave = [role.id for role in member.roles]
 
 	async def on_raw_reaction_add(self, m:nextcord.RawReactionActionEvent):
-		if isinstance(cID := self.get_channel(m.channel_id), nextcord.TextChannel):
-			await self.voteHandler(await cID.fetch_message(m.message_id))
+		if isinstance(cID := self.get_channel(m.channel_id), nextcord.TextChannel) and m.member:
+			await self.voteHandler(await cID.fetch_message(m.message_id), m.member.id)
 
 	async def on_message(self, message:nextcord.Message):
 		isSelf = message.author == self.user
