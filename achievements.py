@@ -7,7 +7,7 @@ class Achievement:
 		self.hard = ishard
 
 ROLES = {
-	1473009251399110687: Achievement("Make a awesome post in #COMMUNITY and get 10 ⬆️ (if no one downvotes, bot excluded.)", False),
+	1473009251399110687: Achievement("Make a awesome post in #COMMUNITY and get 15 ⬆️ (if no one downvotes, bot excluded.)", False),
 	1475909457270804653: Achievement("Get bombed over 5 times, exploded into oblivion.", False),
 	1505569438618091520: Achievement("Get lucky and make someone get bombed 5 times in 1 command, Abracadaboom!", False),
 	1534330974807130172: Achievement("Find out that messaging can randomly get you an achievement, somehow.", False),

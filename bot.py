@@ -156,9 +156,9 @@ class AccountBot(commands.Bot):
 
 			responsible = ""
 			if uid:
-				responsible = f"\n\n-# Also, The person responsible for this achievement is https://discord.com/users/{uid}"
+				responsible = f"\n\n-# Also the person responsible for this achievement is https://discord.com/users/{uid}"
 
-			if emojiDict["⬆️"] >= 10:
+			if emojiDict["⬆️"] >= 15:
 				await achievements.unlock(
 					message.author, 1473009251399110687, # Everyone Loves It
 					"# Congratulations!!\n\n"
